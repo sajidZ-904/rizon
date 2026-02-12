@@ -1,0 +1,47 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: rizon-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - rizon-mongo-data:/data/db
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rizon-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+    depends_on:
+      - mongo
+    ports:
+      - "8080:8080"
+
+  frontend-mobile:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: rizon-frontend-mobile
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${LAN_HOST:-host.docker.internal}
+    depends_on:
+      - backend
+    ports:
+      - "19000:19000"
+      - "19001:19001"
+      - "19002:19002"
+      - "8081:8081"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+      - frontend-expo-cache:/app/.expo
+
+volumes:
+  rizon-mongo-data:
+  frontend-node-modules:
+  frontend-expo-cache:
